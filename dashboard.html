@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Chilya Lab</title>
+    <link rel="icon" href="assets/logo_chilya.png" type="image/png">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="admin-layout" onload="cekProteksiAdmin(); initDashboard();">
+    
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <img src="assets/logo_chilya.png" alt="Logo" class="sidebar-logo" onerror="this.src='https://via.placeholder.com/40?text=LAB'">
+            <div>
+                <h3>Chilya Lab</h3>
+                <span>Admin Panel</span>
+            </div>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active" onclick="switchTab('tab-dashboard', this)"><i class="fas fa-chart-line"></i> Dashboard</li>
+            <li onclick="switchTab('tab-data-pasien', this)"><i class="fas fa-users"></i> Data Pasien</li>
+            <li onclick="switchTab('tab-rekap-harian', this)"><i class="fas fa-calendar-day"></i> Rekap Harian</li>
+            <li onclick="switchTab('tab-rekap-bulanan', this)"><i class="fas fa-calendar-alt"></i> Rekap Bulanan</li>
+            <li onclick="switchTab('tab-download-csv', this)"><i class="fas fa-file-csv"></i> Download CSV</li>
+            <li class="logout-btn" onclick="prosesLogout()"><i class="fas fa-sign-out-alt"></i> Logout</li>
+        </ul>
+    </aside>
+
+    <main class="admin-main">
+        <section id="tab-dashboard" class="tab-content active">
+            <h2><i class="fas fa-tachometer-alt"></i> Dashboard Ringkasan</h2>
+            <div class="metrics-grid">
+                <div class="metric-card cyan">
+                    <i class="fas fa-user-check"></i>
+                    <div><h3 id="m-hari-ini">0</h3><p>Total Pasien Hari Ini</p></div>
+                </div>
+                <div class="metric-card blue">
+                    <i class="fas fa-calendar-check"></i>
+                    <div><h3 id="m-bulan-ini">0</h3><p>Total Pasien Bulan Ini</p></div>
+                </div>
+                <div class="metric-card orange">
+                    <i class="fas fa-user-md"></i>
+                    <div><h3 id="m-konsul">0</h3><p>Total Konsultasi Dokter</p></div>
+                </div>
+                <div class="metric-card green">
+                    <i class="fas fa-vials"></i>
+                    <div><h3 id="m-pemeriksaan">0</h3><p>Total Pemeriksaan Langsung</p></div>
+                </div>
+            </div>
+
+            <div class="chart-container card mt-4">
+                <h3>Visualisasi Kunjungan Pasien</h3>
+                <canvas id="dashboardChart" height="100"></canvas>
+            </div>
+        </section>
+
+        <section id="tab-data-pasien" class="tab-content">
+            <h2><i class="fas fa-users"></i> Manajemen Data Pasien</h2>
+            <div class="action-bar card">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="txtCari" oninput="muatTabelPasien()" placeholder="Cari berdasarkan Nama atau NIK...">
+                </div>
+            </div>
+            <div class="table-responsive card mt-3">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>No Registrasi</th>
+                            <th>Nama</th>
+                            <th>NIK</th>
+                            <th>No HP</th>
+                            <th>Layanan</th>
+                            <th>Tanggal</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyTabelPasien"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="tab-rekap-harian" class="tab-content">
+            <h2><i class="fas fa-calendar-day"></i> Rekapitulasi Harian</h2>
+            <div class="filter-box card">
+                <label>Pilih Tanggal: </label>
+                <input type="date" id="filterTanggal" onchange="prosesRekapHarian()">
+                <button class="btn btn-success ml-2" onclick="downloadCSV('hari')"><i class="fas fa-download"></i> Download CSV Harian</button>
+            </div>
+            <div class="card mt-3">
+                <p class="summary-text">Jumlah Pasien Terdaftar: <strong id="lblTotalHarian">0</strong></p>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>No Reg</th>
+                                <th>Nama</th>
+                                <th>Layanan</th>
+                                <th>Detail Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bodyRekapHarian"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-rekap-bulanan" class="tab-content">
+            <h2><i class="fas fa-calendar-alt"></i> Rekapitulasi Bulanan</h2>
+            <div class="filter-box card">
+                <label>Pilih Bulan: </label>
+                <input type="month" id="filterBulan" onchange="prosesRekapBulanan()">
+                <button class="btn btn-success ml-2" onclick="downloadCSV('bulan')"><i class="fas fa-download"></i> Download CSV Bulanan</button>
+            </div>
+            <div class="card mt-3">
+                <div class="rekap-bulan-stats">
+                    <p>Total Pasien Bulan Ini: <strong id="lblBulanTotal">0</strong></p>
+                    <p>Total Jalur Konsultasi: <strong id="lblBulanKonsul">0</strong></p>
+                    <p>Total Pemeriksaan Langsung: <strong id="lblBulanPeriksa">0</strong></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-download-csv" class="tab-content">
+            <h2><i class="fas fa-file-csv"></i> Ekspor Data CSV Global</h2>
+            <div class="card text-center py-5">
+                <i class="fas fa-file-excel fa-4x text-success mb-3"></i>
+                <p>Klik tombol di bawah untuk mendownload seluruh basis data pasien Chilya Clinical Lab dalam format .csv yang kompatibel penuh dengan Microsoft Excel.</p>
+                <button class="btn btn-success btn-lg mt-3" onclick="downloadCSV('all')"><i class="fas fa-download"></i> Download Seluruh Data CSV</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="modalDetail" class="modal">
+        <div class="modal-content card">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h3><i class="fas fa-id-card"></i> Rekam Informasi Detail Pasien</h3>
+            <hr>
+            <div id="isiDetailPasien"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
